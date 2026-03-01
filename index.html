@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>케이크 원가 계산기 Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Pretendard', sans-serif; }
+        .input-group:focus-within { border-color: #f472b6; }
+    </style>
+</head>
+<body class="bg-pink-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden">
+        <div class="bg-pink-500 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold">🍰 케이크 원가 계산기</h1>
+            <p class="text-pink-100 mt-2">"적정한 원가율 설정이 지속 가능한 매장을 만듭니다."</p>
+        </div>
+
+        <div class="p-6 space-y-8">
+            <section>
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <span class="bg-pink-100 text-pink-600 p-1 rounded mr-2">1</span> 기본 설정
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600">시간당 희망 인건비 (원)</label>
+                        <input type="number" id="hourlyWage" value="15000" oninput="calculate()" class="w-full mt-1 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-400">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600">고정비/포장비 가산금 (원)</label>
+                        <input type="number" id="overhead" value="1500" oninput="calculate()" class="w-full mt-1 p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-400">
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-gray-800 flex items-center">
+                        <span class="bg-pink-100 text-pink-600 p-1 rounded mr-2">2</span> 레시피 입력
+                    </h2>
+                    <button onclick="addRow()" class="bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-sm font-bold hover:bg-pink-200 transition">+ 재료 추가</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-gray-500 border-b">
+                            <tr>
+                                <th class="pb-2">재료명</th>
+                                <th class="pb-2">구매가(원)</th>
+                                <th class="pb-2">구매용량(g/개)</th>
+                                <th class="pb-2">사용량</th>
+                                <th class="pb-2 text-right">소계(원)</th>
+                                <th class="pb-2"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="ingredientBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="bg-gray-50 p-4 rounded-xl">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="bg-pink-100 text-pink-600 p-1 rounded mr-2 text-lg font-bold">3</span>
+                            <h2 class="text-lg font-semibold text-gray-800">작업 시간</h2>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <input type="number" id="workTime" value="60" oninput="calculate()" class="w-20 p-2 border rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-pink-400">
+                            <span class="text-gray-600">분</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bg-gray-50 p-4 rounded-xl">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <span class="bg-pink-100 text-pink-600 p-1 rounded mr-2 text-lg font-bold">4</span>
+                            <h2 class="text-lg font-semibold text-gray-800">목표 원가율</h2>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <input type="number" id="targetCostRate" value="30" oninput="calculate()" class="w-20 p-2 border rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-pink-400">
+                            <span class="text-gray-600">%</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="border-t pt-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-blue-50 p-6 rounded-2xl border border-blue-100">
+                        <p class="text-blue-600 text-sm font-bold">총 재료비</p>
+                        <h3 class="text-2xl font-black text-blue-800" id="totalMaterialCost">0원</h3>
+                    </div>
+                    <div class="bg-orange-50 p-6 rounded-2xl border border-orange-100">
+                        <p class="text-orange-600 text-sm font-bold">투입 인건비</p>
+                        <h3 class="text-2xl font-black text-orange-800" id="laborCost">0원</h3>
+                    </div>
+                    <div class="bg-pink-50 p-6 rounded-2xl border border-pink-100">
+                        <p class="text-pink-600 text-sm font-bold">최종 제조 원가</p>
+                        <h3 class="text-3xl font-black text-pink-800" id="finalCost">0원</h3>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-gray-900 text-white p-6 rounded-3xl">
+                    <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                        <div>
+                            <p class="text-gray-400 text-sm" id="recommendLabel">추천 판매가 (원가율 30% 기준)</p>
+                            <h4 class="text-4xl font-bold text-pink-400" id="recommendedPrice">0원</h4>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-400">현재 설정 판매가</p>
+                            <div class="flex items-center justify-end space-x-2 mt-1">
+                                <input type="number" id="targetPrice" value="45000" oninput="calculate()" class="bg-transparent border-b border-pink-500 text-2xl font-bold text-right w-32 focus:outline-none">
+                                <span class="text-xl">원</span>
+                            </div>
+                            <p class="text-xs mt-2" id="marginInfo">마진율: 0% / 순이익: 0원</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <div class="p-6 bg-gray-50 text-xs text-gray-400 text-center">
+            * 원가에는 재료비뿐만 아니라 사장님의 시간도 포함되어야 합니다. <br>
+            * 마진율이 60~70% 이상 확보될 수 있도록 가치를 높이는 브랜딩에 집중하세요.
+        </div>
+    </div>
+
+    <script>
+        const initialIngredients = [
+            { name: "생크림(동물성)", buyPrice: 9000, buyQty: 500, useQty: 250 },
+            { name: "계란(특란)", buyPrice: 8000, buyQty: 30, useQty: 4 },
+            { name: "밀가루(박력분)", buyPrice: 5000, buyQty: 2500, useQty: 120 },
+            { name: "설탕", buyPrice: 4000, buyQty: 3000, useQty: 100 }
+        ];
+
+        function addRow(data = { name: '', buyPrice: 0, buyQty: 1, useQty: 0 }) {
+            const tbody = document.getElementById('ingredientBody');
+            const row = document.createElement('tr');
+            row.className = "border-b border-gray-50 group hover:bg-gray-50 transition";
+            row.innerHTML = `
+                <td class="py-3"><input type="text" value="${data.name}" placeholder="재료명" class="w-full bg-transparent focus:outline-none font-medium"></td>
+                <td class="py-3"><input type="number" value="${data.buyPrice}" class="buyPrice w-20 bg-transparent focus:outline-none text-gray-600" oninput="calculate()"></td>
+                <td class="py-3"><input type="number" value="${data.buyQty}" class="buyQty w-20 bg-transparent focus:outline-none text-gray-600" oninput="calculate()"></td>
+                <td class="py-3"><input type="number" value="${data.useQty}" class="useQty w-20 bg-transparent focus:outline-none font-bold text-pink-600" oninput="calculate()"></td>
+                <td class="py-3 text-right font-mono font-semibold subtotal">0</td>
+                <td class="py-3 text-right">
+                    <button onclick="this.parentElement.parentElement.remove(); calculate();" class="text-gray-300 hover:text-red-500">✕</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+            calculate();
+        }
+
+        function calculate() {
+            let totalMaterialCost = 0;
+            const rows = document.querySelectorAll('#ingredientBody tr');
+            
+            rows.forEach(row => {
+                const buyPrice = parseFloat(row.querySelector('.buyPrice').value) || 0;
+                const buyQty = parseFloat(row.querySelector('.buyQty').value) || 1;
+                const useQty = parseFloat(row.querySelector('.useQty').value) || 0;
+                
+                const subtotal = (buyPrice / buyQty) * useQty;
+                row.querySelector('.subtotal').innerText = Math.round(subtotal).toLocaleString();
+                totalMaterialCost += subtotal;
+            });
+
+            const hourlyWage = parseFloat(document.getElementById('hourlyWage').value) || 0;
+            const workTime = parseFloat(document.getElementById('workTime').value) || 0;
+            const overhead = parseFloat(document.getElementById('overhead').value) || 0;
+            const targetPrice = parseFloat(document.getElementById('targetPrice').value) || 0;
+            const targetCostRate = parseFloat(document.getElementById('targetCostRate').value) || 30;
+
+            const laborCost = (hourlyWage / 60) * workTime;
+            const finalCost = totalMaterialCost + laborCost + overhead;
+            
+            // Update UI
+            document.getElementById('totalMaterialCost').innerText = Math.round(totalMaterialCost).toLocaleString() + "원";
+            document.getElementById('laborCost').innerText = Math.round(laborCost).toLocaleString() + "원";
+            document.getElementById('finalCost').innerText = Math.round(finalCost).toLocaleString() + "원";
+            
+            // 추천 판매가 계산 (사용자 입력 원가율 반영)
+            // 판매가 = 원가 / (원가율/100)
+            const costRateDecimal = targetCostRate / 100;
+            const recommended = costRateDecimal > 0 ? (finalCost / costRateDecimal) : 0;
+            
+            document.getElementById('recommendLabel').innerText = `추천 판매가 (원가율 ${targetCostRate}% 기준)`;
+            document.getElementById('recommendedPrice').innerText = Math.round(recommended / 100) * 100 + "원";
+
+            // 마진 분석
+            const netProfit = targetPrice - finalCost;
+            const marginRate = targetPrice > 0 ? (netProfit / targetPrice) * 100 : 0;
+            const marginInfo = document.getElementById('marginInfo');
+            marginInfo.innerText = `마진율: ${marginRate.toFixed(1)}% / 순이익: ${Math.round(netProfit).toLocaleString()}원`;
+            
+            if(marginRate < 30) {
+                marginInfo.className = "text-xs mt-2 text-red-400 font-bold";
+            } else if(marginRate > 60) {
+                marginInfo.className = "text-xs mt-2 text-green-400 font-bold";
+            } else {
+                marginInfo.className = "text-xs mt-2 text-gray-400";
+            }
+        }
+
+        window.onload = () => {
+            initialIngredients.forEach(ing => addRow(ing));
+        };
+    </script>
+</body>
+</html>
